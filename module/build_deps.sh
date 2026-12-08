@@ -9,6 +9,14 @@ JOBS=$(sysctl -n hw.logicalcpu)
 
 echo "==> Building dependencies in $DEPS"
 
+# Patch Luau lstate.h to use ExtraSpace* for userdata (idempotent)
+LSTATE="$DEPS/luau/VM/src/lstate.h"
+if [ -f "$LSTATE" ] && ! grep -q "struct ExtraSpace;" "$LSTATE"; then
+    echo "→ Patching Luau lstate.h for ExtraSpace"
+    sed -i '' 's|void\* userdata;|ExtraSpace\* userdata;|' "$LSTATE"
+    sed -i '' 's|#include "ltm.h"|#include "ltm.h"\nstruct ExtraSpace;|' "$LSTATE"
+fi
+
 # ── IXWebSocket ──────────────────────────────────────────────────────────────
 echo "→ IXWebSocket"
 cd "$DEPS/IXWebSocket"

@@ -1,0 +1,403 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8" />
+<style>
+    * { box-sizing: border-box; }
+    html, body { margin: 0; padding: 0; height: 100%; width: 100%; overflow: hidden; background: #0d080d; }
+
+    #editor-wrap { position: absolute; inset: 0; }
+
+    /* Tab bar */
+    #tabs {
+        position: absolute; top: 0; left: 0; right: 0; height: 40px;
+        display: flex; align-items: center; padding: 0 8px; gap: 4px;
+        background: rgba(18,10,16,0.92); border-bottom: 1px solid rgba(255,255,255,0.08);
+        overflow-x: auto; overflow-y: hidden; scrollbar-width: none;
+    }
+    #tabs::-webkit-scrollbar { display: none; }
+    .tab {
+        display: flex; align-items: center; gap: 6px; height: 28px;
+        padding: 0 12px; border-radius: 8px; cursor: pointer;
+        font: 500 12px/1 "Inter", "Segoe UI", sans-serif;
+        color: rgba(255,255,255,0.45); white-space: nowrap;
+        border: 1px solid transparent; transition: background 0.15s, color 0.15s;
+        min-width: 0; max-width: 160px;
+    }
+    .tab span { overflow: hidden; text-overflow: ellipsis; }
+    .tab:hover { background: rgba(255,255,255,0.07); color: rgba(255,255,255,0.75); }
+    .tab.active { background: rgba(255,255,255,0.1); color: #fff; border-color: rgba(255,255,255,0.1); }
+    .tab .close {
+        width: 14px; height: 14px; border-radius: 50%; flex-shrink: 0;
+        display: flex; align-items: center; justify-content: center;
+        font-size: 10px; opacity: 0; transition: opacity 0.15s, background 0.15s;
+    }
+    .tab:hover .close, .tab.active .close { opacity: 0.5; }
+    .tab .close:hover { opacity: 1 !important; background: rgba(255,255,255,0.15); }
+
+    #new-tab {
+        width: 28px; height: 28px; border-radius: 8px; cursor: pointer; flex-shrink: 0;
+        display: flex; align-items: center; justify-content: center;
+        color: rgba(255,255,255,0.4); font-size: 18px; line-height: 1;
+        transition: background 0.15s, color 0.15s;
+    }
+    #new-tab:hover { background: rgba(255,255,255,0.08); color: rgba(255,255,255,0.8); }
+
+    /* Toolbar */
+    #toolbar {
+        position: absolute; top: 40px; left: 0; right: 0; height: 42px;
+        display: flex; align-items: center; padding: 0 10px; gap: 6px;
+        background: rgba(16,9,14,0.88); border-bottom: 1px solid rgba(255,255,255,0.06);
+    }
+    .tb-btn {
+        height: 30px; padding: 0 12px; border-radius: 15px; border: 1px solid rgba(255,255,255,0.1);
+        background: rgba(255,255,255,0.06); color: rgba(255,255,255,0.7);
+        font: 600 12px/1 "Inter","Segoe UI",sans-serif; cursor: pointer;
+        display: flex; align-items: center; gap: 6px; white-space: nowrap;
+        transition: background 0.15s, color 0.15s, transform 0.12s;
+    }
+    .tb-btn:hover { background: rgba(255,255,255,0.12); color: #fff; }
+    .tb-btn:active { transform: scale(0.95); }
+    .tb-btn.primary { background: var(--accent, #ff3b9a); color: var(--ink, #fff); border-color: transparent; }
+    .tb-btn.primary:hover { filter: brightness(1.12); }
+    .tb-btn svg { width: 13px; height: 13px; }
+    .sep { width: 1px; height: 22px; background: rgba(255,255,255,0.08); margin: 0 2px; }
+    #status-right { margin-left: auto; font: 500 11px/1 "Inter","Segoe UI",sans-serif; color: rgba(255,255,255,0.3); display: flex; align-items: center; gap: 8px; }
+    #inject-dot { width: 7px; height: 7px; border-radius: 50%; background: rgba(255,255,255,0.2); transition: background 0.4s; }
+    #inject-dot.on { background: #3cf08a; }
+
+    /* Monaco container */
+    #container {
+        position: absolute; left: 0; right: 0; bottom: 0;
+        top: 82px; /* tabs(40) + toolbar(42) */
+    }
+    #container.output-open { bottom: var(--out-h, 180px); }
+
+    /* Output panel */
+    #output {
+        position: absolute; left: 0; right: 0; bottom: 0;
+        height: var(--out-h, 180px); display: none;
+        flex-direction: column;
+        background: rgba(10,6,9,0.96); border-top: 1px solid rgba(255,255,255,0.08);
+    }
+    #output.visible { display: flex; }
+    #out-header {
+        height: 32px; display: flex; align-items: center; padding: 0 12px; gap: 8px;
+        border-bottom: 1px solid rgba(255,255,255,0.06); flex-shrink: 0;
+    }
+    #out-title { font: 600 11px/1 "Inter","Segoe UI",sans-serif; color: rgba(255,255,255,0.4); }
+    #out-clear {
+        margin-left: auto; cursor: pointer; padding: 2px 8px; border-radius: 6px;
+        font: 600 10.5px/1 "Inter","Segoe UI",sans-serif; color: rgba(255,255,255,0.35);
+        transition: background 0.15s;
+    }
+    #out-clear:hover { background: rgba(255,255,255,0.08); color: rgba(255,255,255,0.7); }
+    #out-lines { flex: 1; overflow-y: auto; padding: 6px 12px; }
+    #out-lines::-webkit-scrollbar { width: 4px; }
+    #out-lines::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.15); border-radius: 2px; }
+    .out-line { font: 13px/1.6 "Cascadia Code","JetBrains Mono","Fira Code",monospace; color: rgba(255,255,255,0.75); white-space: pre-wrap; word-break: break-all; }
+    .out-line .ts { color: rgba(255,255,255,0.25); margin-right: 8px; }
+    .out-line.warn { color: #ffc06a; }
+    .out-line.err  { color: #ff6b6b; }
+    .out-line.cli  { color: #7bffb0; font-style: italic; }
+
+    /* Resize handle */
+    #resize-handle {
+        position: absolute; left: 0; right: 0; bottom: var(--out-h, 180px);
+        height: 4px; cursor: ns-resize; z-index: 10;
+        background: transparent;
+    }
+    #resize-handle:hover, #resize-handle.dragging { background: rgba(255,255,255,0.08); }
+</style>
+</head>
+<body>
+<div id="editor-wrap">
+    <div id="tabs">
+        <div id="new-tab" title="New tab">+</div>
+    </div>
+    <div id="toolbar">
+        <button class="tb-btn primary" id="btn-execute" title="Execute (⌘↵)">
+            <svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>
+            Execute
+        </button>
+        <button class="tb-btn" id="btn-inject">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2v10m0 0l-3-3m3 3l3-3M4 14h16v6H4z"/></svg>
+            Inject
+        </button>
+        <div class="sep"></div>
+        <button class="tb-btn" id="btn-open">Open</button>
+        <button class="tb-btn" id="btn-save">Save</button>
+        <button class="tb-btn" id="btn-clear-log">Clear</button>
+        <div id="status-right">
+            <div id="inject-dot"></div>
+            <span id="status-text">Ready</span>
+        </div>
+    </div>
+
+    <div id="container"></div>
+
+    <div id="resize-handle"></div>
+
+    <div id="output">
+        <div id="out-header">
+            <span id="out-title">OUTPUT</span>
+            <span id="out-clear">Clear</span>
+        </div>
+        <div id="out-lines"></div>
+    </div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/monaco-editor/0.47.0/min/vs/loader.js"></script>
+<script>
+require.config({ paths: { vs: "https://cdnjs.cloudflare.com/ajax/libs/monaco-editor/0.47.0/min/vs" } });
+
+// ---- State ----
+let editor, tabs = [], activeIdx = 0;
+let editorTheme = {};
+let outputOpen = true, outputH = 180;
+let attached = false;
+
+// ---- Monaco init ----
+require(["vs/editor/editor.main"], function () {
+    defineTheme({});
+    editor = monaco.editor.create(document.getElementById("container"), {
+        value: "",
+        language: "lua",
+        theme: "lumen-dark",
+        fontSize: 14,
+        minimap: { enabled: false },
+        automaticLayout: true,
+        fontLigatures: false,
+        lineNumbers: "on",
+        scrollBeyondLastLine: false,
+        smoothScrolling: true,
+        cursorStyle: "line",
+        cursorBlinking: "smooth",
+        suggest: { enabled: true },
+        bracketPairColorization: { enabled: true },
+        folding: true,
+    });
+
+    editor.addCommand(monaco.KeyMod.CtrlCmd | monaco.KeyCode.Enter, () => {
+        window.webkit?.messageHandlers?.lumen?.postMessage({ type: "execute", code: editor.getValue() });
+    });
+
+    editor.addCommand(monaco.KeyMod.CtrlCmd | monaco.KeyCode.KeyT, addTab);
+    editor.addCommand(monaco.KeyMod.CtrlCmd | monaco.KeyCode.KeyW, () => closeTab(activeIdx));
+
+    editor.onDidChangeModelContent(() => {
+        if (tabs[activeIdx]) tabs[activeIdx].text = editor.getValue();
+        pushState();
+    });
+
+    notify({ type: "ready" });
+});
+
+function defineTheme(t) {
+    editorTheme = t;
+    if (!monaco) return;
+    monaco.editor.defineTheme("lumen-dark", {
+        base: "vs-dark",
+        inherit: true,
+        rules: [
+            { token: "keyword",   foreground: (t.key   || "ff3b9a").replace("#","") },
+            { token: "string",    foreground: (t.str   || "ffd3e8").replace("#","") },
+            { token: "comment",   foreground: (t.comment||"6b5570").replace("#",""), fontStyle: "italic" },
+            { token: "number",    foreground: "b5cea8" },
+            { token: "delimiter", foreground: "d4d4d4" },
+        ],
+        colors: {
+            "editor.background":           t.base  || "#0d080d",
+            "editor.foreground":           "#f2f2f2",
+            "editorLineNumber.foreground": t.dim   || "#6b5570",
+            "editor.selectionBackground":  (t.hi   || "#3a1f30") + "80",
+            "editorCursor.foreground":     t.accent|| "#ff3b9a",
+            "editorWidget.background":     t.plate || "#1e0f1a",
+            "editorSuggestWidget.border":  t.edge  || "#2a1a24",
+        }
+    });
+    if (editor) monaco.editor.setTheme("lumen-dark");
+    document.documentElement.style.setProperty("--accent", t.accent || "#ff3b9a");
+    document.documentElement.style.setProperty("--ink",    t.ink    || "#ffffff");
+}
+
+// ---- Tabs ----
+function addTab(name, text) {
+    const n = name || "Script " + (tabs.length + 1);
+    const t = text || "";
+    tabs.push({ name: n, text: t });
+    setActive(tabs.length - 1);
+    renderTabs();
+    pushState();
+}
+
+function closeTab(i) {
+    if (tabs.length <= 1) { tabs[0].text = ""; editor.setValue(""); pushState(); return; }
+    tabs.splice(i, 1);
+    const next = Math.min(i, tabs.length - 1);
+    setActive(next);
+    renderTabs();
+    pushState();
+}
+
+function setActive(i) {
+    activeIdx = i;
+    if (editor && tabs[i]) editor.setValue(tabs[i].text);
+    renderTabs();
+}
+
+function renderTabs() {
+    const bar = document.getElementById("tabs");
+    bar.querySelectorAll(".tab").forEach(e => e.remove());
+    const btn = document.getElementById("new-tab");
+    tabs.forEach((t, i) => {
+        const el = document.createElement("div");
+        el.className = "tab" + (i === activeIdx ? " active" : "");
+        el.innerHTML = `<span>${esc(t.name)}</span><span class="close">×</span>`;
+        el.querySelector("span:first-child").onclick = () => { setActive(i); };
+        el.querySelector(".close").onclick = e => { e.stopPropagation(); closeTab(i); };
+        bar.insertBefore(el, btn);
+    });
+}
+
+document.getElementById("new-tab").onclick = () => addTab();
+
+// ---- Output ----
+function setOutputOpen(open) {
+    outputOpen = open;
+    const out = document.getElementById("output");
+    const container = document.getElementById("container");
+    const handle = document.getElementById("resize-handle");
+    if (open) {
+        out.classList.add("visible");
+        container.classList.add("output-open");
+    } else {
+        out.classList.remove("visible");
+        container.classList.remove("output-open");
+    }
+    setOutputH(outputH);
+    editor?.layout();
+}
+
+function setOutputH(h) {
+    outputH = Math.max(80, Math.min(h, window.innerHeight * 0.6));
+    document.documentElement.style.setProperty("--out-h", outputH + "px");
+}
+
+// Resize drag
+const handle = document.getElementById("resize-handle");
+let dragStart = null, dragH0 = null;
+handle.onmousedown = e => {
+    dragStart = e.clientY; dragH0 = outputH;
+    handle.classList.add("dragging");
+    document.onmousemove = e2 => { setOutputH(dragH0 + (dragStart - e2.clientY)); editor?.layout(); };
+    document.onmouseup = () => { handle.classList.remove("dragging"); document.onmousemove = document.onmouseup = null; };
+    e.preventDefault();
+};
+
+document.getElementById("out-clear").onclick = () => {
+    document.getElementById("out-lines").innerHTML = "";
+    notify({ type: "clearLog" });
+};
+
+function appendLine(entry) {
+    const lines = document.getElementById("out-lines");
+    const d = document.createElement("div");
+    const cls = entry.level === 1 ? "warn" : entry.level === 2 ? "err" : entry.level === 3 ? "cli" : "";
+    d.className = "out-line" + (cls ? " " + cls : "");
+    d.innerHTML = `<span class="ts">${esc(entry.time)}</span>${esc(entry.text)}`;
+    lines.appendChild(d);
+    lines.scrollTop = lines.scrollHeight;
+    if (!outputOpen) setOutputOpen(true);
+}
+
+// ---- Toolbar ----
+document.getElementById("btn-execute").onclick = () =>
+    notify({ type: "execute", code: editor?.getValue() || "" });
+document.getElementById("btn-inject").onclick = () => notify({ type: "inject" });
+document.getElementById("btn-clear-log").onclick = () => {
+    document.getElementById("out-lines").innerHTML = "";
+    notify({ type: "clearLog" });
+};
+document.getElementById("btn-open").onclick = () => notify({ type: "open" });
+document.getElementById("btn-save").onclick = () => notify({ type: "save", name: tabs[activeIdx]?.name || "script.lua", code: editor?.getValue() || "" });
+
+function setStatus(isOn) {
+    attached = isOn;
+    document.getElementById("inject-dot").className = isOn ? "on" : "";
+    document.getElementById("status-text").textContent = isOn ? "Injected" : "Ready";
+}
+
+// ---- Bridge (WKWebView) ----
+function notify(msg) {
+    window.webkit?.messageHandlers?.lumen?.postMessage(msg);
+}
+
+function pushState() {
+    notify({ type: "state", tabs, active: activeIdx });
+}
+
+// Messages FROM Swift
+window.lumenMessage = function(msg) {
+    switch (msg.type) {
+        case "init":
+            tabs = msg.tabs || [{ name: "Script 1", text: "" }];
+            activeIdx = msg.active || 0;
+            renderTabs();
+            if (editor) editor.setValue(tabs[activeIdx]?.text || "");
+            if (msg.theme) defineTheme(msg.theme);
+            if (msg.prefs) applyPrefs(msg.prefs);
+            setOutputOpen(!msg.prefs?.hideOutput);
+            break;
+        case "theme":
+            defineTheme(msg.theme);
+            break;
+        case "prefs":
+            applyPrefs(msg.prefs);
+            break;
+        case "status":
+            setStatus(msg.attached);
+            break;
+        case "open":
+            addTab(msg.name, msg.text);
+            break;
+        case "log":
+            (msg.entries || []).forEach(appendLine);
+            break;
+        case "cleared":
+            document.getElementById("out-lines").innerHTML = "";
+            break;
+        case "showOutput":
+            setOutputOpen(true);
+            break;
+    }
+};
+
+function applyPrefs(p) {
+    if (!editor) return;
+    editor.updateOptions({
+        fontSize:        p.fontSize    || 14,
+        minimap:         { enabled: !!p.minimap },
+        lineNumbers:     p.lineNumbers ? "on" : "off",
+        wordWrap:        p.wordWrap ? "on" : "off",
+        fontLigatures:   !!p.ligatures,
+        smoothScrolling: p.smoothScroll !== false,
+        stickyScroll:    { enabled: !!p.stickyScroll },
+        folding:         p.folding !== false,
+        bracketPairColorization: { enabled: p.bracketColors !== false },
+        renderWhitespace: p.whitespace ? "all" : "none",
+        cursorStyle:     (p.cursorStyle || "line").toLowerCase(),
+        cursorBlinking:  (p.cursorBlink || "smooth").toLowerCase(),
+        quickSuggestions: !!p.suggestions,
+    });
+}
+
+function esc(s) {
+    return String(s ?? "").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");
+}
+
+// Initialize output panel
+setOutputOpen(true);
+</script>
+</body>
+</html>

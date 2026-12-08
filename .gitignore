@@ -1,0 +1,23 @@
+# Swift / SPM
+.build/
+.swiftpm/
+*.xcodeproj
+*.xcworkspace
+*.resolved
+DerivedData/
+
+# macOS
+.DS_Store
+*.dSYM/
+
+# C++ build artifacts
+module/build/
+*.o
+*.a
+*.dylib
+
+# Lumen runtime data (not source)
+~/Lumen/
+
+# Xcode
+xcuserdata/

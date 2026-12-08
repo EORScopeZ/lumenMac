@@ -3,11 +3,6 @@
 	url = https://github.com/machinezone/IXWebSocket.git
 	ignore = dirty
 
-[submodule "module/dependencies/decomp"]
-	path = module/dependencies/decomp
-	url = https://github.com/EORScopeZ/decomp.git
-	ignore = dirty
-
 [submodule "module/dependencies/imgui"]
 	path = module/dependencies/imgui
 	url = https://github.com/ocornut/imgui.git

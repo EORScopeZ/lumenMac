@@ -23,6 +23,7 @@
 #include "decl/decl.hpp"
 #include "decl/structs.hpp"
 #include "hooks/hooks.hpp"
+#include "scanner/scanner.hpp"
 #include "execution/execution.hpp"
 #include "socket/socket.hpp"
 #include "dependencies/tinyhook/include/tinyhook.h"
@@ -794,6 +795,7 @@ __attribute__((constructor)) static void Initialize()
                     std::lock_guard<std::mutex> lock(InitMutex);
                     CALL(&srand, (unsigned)CALL(&time, 0));
                     CALL(&sem_unlink, OBF("/RobloxPlayerUniq"));
+                    Scanner::Resolve();
                     Hooks::InitializeHooks();
                     std::thread(Socket::InitializeConnection).detach();
 

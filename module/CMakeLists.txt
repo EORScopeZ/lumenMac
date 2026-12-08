@@ -11,7 +11,6 @@ set(CMAKE_SHARED_LINKER_FLAGS "-dynamiclib -Wl,-x -Wl,-S")
 
 add_library(lumen SHARED
     src/main.cpp
-    src/hooks/drawing.mm
 )
 
 include_directories(.)

@@ -7,6 +7,7 @@
 #include <ApplicationServices/ApplicationServices.h>
 #include <CoreFoundation/CoreFoundation.h>
 
+#include "extraspace.hpp"
 #include "dependencies/luau/VM/include/lua.h"
 #include "dependencies/luau/VM/include/lualib.h"
 #include "dependencies/luau/VM/src/lobject.h"

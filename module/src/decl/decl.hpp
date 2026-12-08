@@ -3,6 +3,7 @@
 #include <atomic>
 #include <mutex>
 #include <queue>
+#include <unordered_set>
 #include <mach/mach.h>
 #include <mach/mach_vm.h>
 #include <mach/vm_region.h>

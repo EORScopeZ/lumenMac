@@ -1,0 +1,34 @@
+[submodule "module/dependencies/IXWebSocket"]
+	path = module/dependencies/IXWebSocket
+	url = https://github.com/machinezone/IXWebSocket.git
+	ignore = dirty
+
+[submodule "module/dependencies/decomp"]
+	path = module/dependencies/decomp
+	url = https://github.com/EORScopeZ/decomp.git
+	ignore = dirty
+
+[submodule "module/dependencies/imgui"]
+	path = module/dependencies/imgui
+	url = https://github.com/ocornut/imgui.git
+	ignore = dirty
+
+[submodule "module/dependencies/luau"]
+	path = module/dependencies/luau
+	url = https://github.com/luau-lang/luau.git
+	ignore = dirty
+
+[submodule "module/dependencies/lz4"]
+	path = module/dependencies/lz4
+	url = https://github.com/lz4/lz4.git
+	ignore = dirty
+
+[submodule "module/dependencies/xxHash"]
+	path = module/dependencies/xxHash
+	url = https://github.com/Cyan4973/xxHash.git
+	ignore = dirty
+
+[submodule "module/dependencies/zstd"]
+	path = module/dependencies/zstd
+	url = https://github.com/facebook/zstd.git
+	ignore = dirty

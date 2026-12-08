@@ -1,0 +1,129 @@
+name: Build & Release
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 'Release version (e.g. 1.0.0)'
+        required: true
+
+jobs:
+  build:
+    runs-on: macos-14   # Apple Silicon (arm64)
+    permissions:
+      contents: write
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          submodules: recursive
+
+      - name: Install system dependencies
+        run: brew install cmake openssl curl zstd
+
+      # ── C++ dylib ──────────────────────────────────────────────────────────
+      - name: Build dylib dependencies
+        working-directory: module
+        run: |
+          chmod +x build_deps.sh
+          ./build_deps.sh
+
+      - name: Build Lumen dylib
+        working-directory: module
+        run: |
+          cmake -B build \
+            -DCMAKE_BUILD_TYPE=Release \
+            -DCMAKE_OSX_ARCHITECTURES=arm64 \
+            2>&1
+          cmake --build build --config Release -j$(sysctl -n hw.logicalcpu) 2>&1
+          DYLIB=$(find build -name "Lumen.dylib" | head -1)
+          if [ -z "$DYLIB" ]; then
+            echo "ERROR: Lumen.dylib not found"; find build -name "*.dylib"; exit 1
+          fi
+          cp "$DYLIB" Lumen.dylib
+          echo "Built dylib: $(file Lumen.dylib)"
+
+      # ── Swift app ──────────────────────────────────────────────────────────
+      - name: Build SwiftUI app
+        working-directory: bootstrapper
+        run: |
+          swift build -c release 2>&1
+          # Wrap CLI executable into a proper .app bundle
+          APP=".build/release/Lumen.app"
+          mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
+          cp .build/release/Lumen "$APP/Contents/MacOS/Lumen"
+          VERSION="${{ github.ref_name || inputs.version }}"
+          VERSION="${VERSION#v}"
+          cat > "$APP/Contents/Info.plist" <<PLIST
+          <?xml version="1.0" encoding="UTF-8"?>
+          <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+          <plist version="1.0"><dict>
+            <key>CFBundleExecutable</key><string>Lumen</string>
+            <key>CFBundleIdentifier</key><string>com.lumen.app</string>
+            <key>CFBundleName</key><string>Lumen</string>
+            <key>CFBundleVersion</key><string>$VERSION</string>
+            <key>CFBundleShortVersionString</key><string>$VERSION</string>
+            <key>LSMinimumSystemVersion</key><string>13.0</string>
+            <key>NSHighResolutionCapable</key><true/>
+          </dict></plist>
+          PLIST
+          ditto -c -k --keepParent "$APP" Lumen.app.zip
+          echo "Built app bundle: $(file Lumen.app.zip)"
+
+      # ── Determine version ──────────────────────────────────────────────────
+      - name: Determine version
+        id: ver
+        run: |
+          if [ "${{ github.event_name }}" = "push" ]; then
+            echo "version=${GITHUB_REF_NAME#v}" >> "$GITHUB_OUTPUT"
+          else
+            echo "version=${{ inputs.version }}" >> "$GITHUB_OUTPUT"
+          fi
+
+      # ── GitHub Release ─────────────────────────────────────────────────────
+      - name: Create GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v${{ steps.ver.outputs.version }}
+          name: Lumen v${{ steps.ver.outputs.version }}
+          draft: false
+          prerelease: false
+          files: |
+            module/Lumen.dylib
+            bootstrapper/Lumen.app.zip
+          body: |
+            ## Lumen v${{ steps.ver.outputs.version }}
+
+            ### One-line install
+            ```bash
+            bash <(curl -fsSL https://raw.githubusercontent.com/EORScopeZ/lumenMac/main/install.sh)
+            ```
+
+            ### Manual
+            - **Lumen.app.zip** → extract to `/Applications/`
+            - **Lumen.dylib** → place in `~/Lumen/modules/`
+
+            > **Note:** You must disable SIP (`csrutil disable` in Recovery Mode)
+            > and run `sudo nvram boot-args="@SIP_BITS"` to allow DYLD injection.
+
+      # ── Update version.json ────────────────────────────────────────────────
+      - name: Update version.json
+        run: |
+          V=${{ steps.ver.outputs.version }}
+          REPO="EORScopeZ/lumenMac"
+          cat > version.json <<EOF
+          {
+            "CurrentVersion": "$V",
+            "DylibURL": "https://github.com/$REPO/releases/download/v$V/Lumen.dylib",
+            "AppURL":   "https://github.com/$REPO/releases/download/v$V/Lumen.app.zip"
+          }
+          EOF
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add version.json
+          git commit -m "chore: bump version.json to $V [skip ci]" || echo "Nothing to commit"
+          git push origin HEAD:main || echo "Push skipped"

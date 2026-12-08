@@ -3,8 +3,8 @@
 # Usage: bash install.sh
 set -e
 
-REPO="LumenExec/LumenInstall"
-MANIFEST_URL="https://raw.githubusercontent.com/${REPO}/refs/heads/main/version.json"
+REPO="EORScopeZ/lumenMac"
+MANIFEST_URL="https://raw.githubusercontent.com/${REPO}/main/version.json"
 INSTALL_DIR="$HOME/Lumen"
 MODULES_DIR="$INSTALL_DIR/modules"
 WORKSPACE_DIR="$INSTALL_DIR/workspace"

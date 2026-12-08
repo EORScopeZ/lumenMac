@@ -202,7 +202,7 @@ namespace Offsets
   inline uintptr_t LuauBytecodeCheck = REBASE(OBFC(0x0));
   inline uintptr_t LuauOpcodeLookupTable = REBASE(OBFC(0x0));
   inline uintptr_t UpdaterFunction = REBASE(OBFC(0x0));
-  inline uintptr_t TaskScheduler = REBASE(OBFC(0x1064B2028));
+  inline uintptr_t TaskScheduler = REBASE(OBFC(0x64B2028)); // 0.727.0.7271199 arm64
   inline uintptr_t dummynode = REBASE(OBFC(0x0));
   inline uintptr_t luaC_stepfunc_ = REBASE(OBFC(0x0));
   inline uintptr_t luau_executefunc_ = REBASE(OBFC(0x0));

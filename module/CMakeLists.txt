@@ -29,6 +29,7 @@ find_package(CURL REQUIRED)
 
 target_include_directories(lumen PRIVATE
     ${CMAKE_SOURCE_DIR}/obfuscation
+    ${CMAKE_SOURCE_DIR}/dependencies/imgui
 )
 
 target_link_libraries(lumen PRIVATE

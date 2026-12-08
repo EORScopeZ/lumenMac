@@ -4,6 +4,7 @@
 #include <mutex>
 #include <memory>
 #include <unordered_map>
+#include "extraspace.hpp"
 #include "dependencies/luau/VM/include/lua.h"
 #include "dependencies/imgui/imgui.h"
 #include "dependencies/IXWebSocket/ixwebsocket/IXWebSocket.h"

@@ -3,6 +3,7 @@
 #include <regex>
 #include <unordered_set>
 #include <mach-o/dyld.h>
+#include "../extraspace.hpp"
 #include "../decl/structs.hpp"
 #include "dependencies/luau/VM/src/lobject.h"
 #include "obfuscation/ObfuscateV1.h"
@@ -93,25 +94,6 @@ public:
   bool operator!=(int value) const { return !(*this == value); }
 };
 
-typedef struct SharedES {
-    uintptr_t padding0a[5];
-    uintptr_t ScriptContext;
-} SharedES;
-
-typedef struct ExtraSpace
-{
-    ExtraSpace* next;
-    uintptr_t padding0a;
-    ExtraSpace* prev;
-    struct SharedES *SharedExtraSpace;
-    uintptr_t padding0b[8];
-    uintptr_t identity;
-    uintptr_t padding0c[2];
-    uintptr_t capabilities;
-    std::weak_ptr<uintptr_t> script;
-    uintptr_t actor;
-} ExtraSpace;
-
 #define LSTATE_STACKSIZE_ENC VMValue2
 #define CLOSURE_CONT_ENC VMValue3
 #define CLOSURE_DEBUGNAME_ENC VMValue1
@@ -190,7 +172,7 @@ namespace Offsets
   inline int EncryptedType = 1;
 
   inline uintptr_t ActorLookup_ = REBASE(OBFC(0x0));
-  inline uintptr_t luaO_nilobject = REBASE(OBFC(0x0));
+  inline uintptr_t luaO_nilobject_ = REBASE(OBFC(0x0));
   inline uintptr_t Print_ = REBASE(OBFC(0x0));
   inline uintptr_t IdentityPropagator_ = REBASE(OBFC(0x0));
   inline uintptr_t IdentityToCapabilities_ = REBASE(OBFC(0x0));

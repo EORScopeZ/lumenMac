@@ -237,18 +237,19 @@ static const std::unordered_set<std::string> DangerousExtensions = {
 
 void SetIdentity(lua_State *L, uint32_t identity)
 {
-    L->userdata->identity = identity;
+    auto *ud = reinterpret_cast<ExtraSpace *>(L->userdata);
+    ud->identity = identity;
     uint32_t id = (identity == 0) ? 8 : identity;
-    L->userdata->capabilities = Offsets::IdentityToCapabilities(&id) | 0x3FFFFFFFFFFF00LL;
+    ud->capabilities = Offsets::IdentityToCapabilities(&id) | 0x3FFFFFFFFFFF00LL;
     uintptr_t cap = Offsets::IdentityPropagator(L);
-    *(uint32_t *)cap = L->userdata->identity;
-    *(uintptr_t *)(cap + 0x28) = L->userdata->capabilities;
-    *(uint8_t *)((char *)L->userdata->SharedExtraSpace->ScriptContext + Offsets::ScriptContextHelperOffset + Offsets::RequireBypass) = 1;
+    *(uint32_t *)cap = ud->identity;
+    *(uintptr_t *)(cap + 0x28) = ud->capabilities;
+    *(uint8_t *)((char *)ud->SharedExtraSpace->ScriptContext + Offsets::ScriptContextHelperOffset + Offsets::RequireBypass) = 1;
 }
 
 int GetIdentity(lua_State *L)
 {
-    return L->userdata->identity;
+    return reinterpret_cast<ExtraSpace *>(L->userdata)->identity;
 }
 
 void SetProtoCapabilities(Proto *proto)
